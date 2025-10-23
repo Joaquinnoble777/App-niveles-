@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Level Up - Juego de Vida</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 50px;
+    }
+    .container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      width: 400px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .habit {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+      padding: 8px;
+      background: #f9f9f9;
+      border-radius: 5px;
+    }
+    .habit input[type="checkbox"] {
+      transform: scale(1.3);
+    }
+    .progress-container {
+      background: #eee;
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 20px 0;
+      height: 25px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #4caf50, #8bc34a);
+      width: 0%;
+      text-align: center;
+      color: white;
+      line-height: 25px;
+      font-weight: bold;
+      transition: width 0.3s;
+    }
+    .level-info {
+      text-align: center;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      background: #4caf50;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Level Up - Mi Vida</h1>
+  
+  <div id="habits-list">
+    <!-- Lista de hábitos -->
+  </div>
+  
+  <div class="progress-container">
+    <div id="progress-bar" class="progress-bar">0 XP</div>
+  </div>
+  
+  <div class="level-info" id="level-info">Nivel 1</div>
+  
+  <button onclick="resetProgress()">Reiniciar Día</button>
+</div>
+
+<script>
+  // Configuración de hábitos y puntos
+  const habits = [
+    { name: "Levantarse antes de las 7:00", xp: 10 },
+    { name: "Entrenar 30 min", xp: 10 },
+    { name: "Leer 10 páginas", xp: 10 },
+    { name: "Escribir prioridades del día", xp: 10 },
+    { name: "No revisar redes antes de las 9:00", xp: 10 },
+  ];
+
+  const dailyBonusXP = 50;
+  const levelThreshold = 100;
+
+  // Cargar progreso desde localStorage
+  let progress = JSON.parse(localStorage.getItem('levelUpProgress')) || {
+    completed: Array(habits.length).fill(false),
+    xp: 0,
+    level: 1
+  };
+
+  const habitsList = document.getElementById('habits-list');
+  const progressBar = document.getElementById('progress-bar');
+  const levelInfo = document.getElementById('level-info');
+
+  function renderHabits() {
+    habitsList.innerHTML = '';
+    habits.forEach((habit, index) => {
+      const div = document.createElement('div');
+      div.classList.add('habit');
+      div.innerHTML = `
+        <span>${habit.name}</span>
+        <input type="checkbox" ${progress.completed[index] ? 'checked' : ''} onchange="toggleHabit(${index})">
+      `;
+      habitsList.appendChild(div);
+    });
+    updateProgress();
+  }
+
+  function toggleHabit(index) {
+    progress.completed[index] = !progress.completed[index];
+    saveProgress();
+    updateProgress();
+  }
+
+  function updateProgress() {
+    let xp = 0;
+    progress.completed.forEach((done, i) => {
+      if (done) xp += habits[i].xp;
+    });
+    // Bonus diario
+    if (progress.completed.every(done => done)) xp += dailyBonusXP;
+
+    progress.xp = xp;
+    const percent = Math.min((progress.xp / levelThreshold) * 100, 100);
+    progressBar.style.width = percent + '%';
+    progressBar.textContent = `${progress.xp} XP`;
+
+    // Nivel
+    progress.level = 1 + Math.floor(progress.xp / levelThreshold);
+    levelInfo.textContent = `Nivel ${progress.level}`;
+    saveProgress();
+  }
+
+  function saveProgress() {
+    localStorage.setItem('levelUpProgress', JSON.stringify(progress));
+  }
+
+  function resetProgress() {
+    if (confirm("¿Reiniciar hábitos del día?")) {
+      progress.completed = Array(habits.length).fill(false);
+      progress.xp = 0;
+      progress.level = 1;
+      saveProgress();
+      renderHabits();
+    }
+  }
+
+  renderHabits();
+</script>
+
+</body>
+</html>
